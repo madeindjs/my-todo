@@ -190,7 +190,7 @@ pub fn to_todotxt(t: &Task) -> String {
     })
 }
 
-fn state_of(t: &Task) -> TaskState {
+pub(crate) fn state_of(t: &Task) -> TaskState {
     TaskState {
         title: t.title.clone(),
         priority: t.priority.clone(),
@@ -381,7 +381,7 @@ fn validate(state: &mut TaskState) -> AppResult<()> {
     Ok(())
 }
 
-fn validate_id(id: &str) -> AppResult<()> {
+pub(crate) fn validate_id(id: &str) -> AppResult<()> {
     ulid::Ulid::from_string(id)
         .map(|_| ())
         .map_err(|_| AppError::BadRequest("id must be a ULID".into()))
@@ -666,4 +666,19 @@ pub async fn delete(pool: &SqlitePool, actor: &Actor, id: &str) -> AppResult<Tas
 
 pub async fn restore(pool: &SqlitePool, actor: &Actor, id: &str) -> AppResult<Task> {
     modify(pool, actor, id, true, |state, _| state.deleted_at = None).await
+}
+
+/// Every task (any owner, deleted included) changed after `since`, by rev.
+/// Callers must filter by visibility.
+pub(crate) async fn changed_since(
+    pool: &SqlitePool,
+    since: i64,
+    limit: i64,
+) -> AppResult<Vec<Task>> {
+    let rows: Vec<TaskRow> = sqlx::query_as(select_task!("WHERE t.rev > ? ORDER BY t.rev LIMIT ?"))
+        .bind(since)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
+    Ok(rows.into_iter().map(Task::from).collect())
 }
