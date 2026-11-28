@@ -39,9 +39,10 @@ export default defineConfig({
     }),
   ],
   server: {
+    // Keep the browser's Host header: the server compares it with Origin (CSRF check).
     proxy: {
-      '/api': backend,
-      '/mcp': backend,
+      '/api': { target: backend, changeOrigin: false },
+      '/mcp': { target: backend, changeOrigin: false },
     },
   },
   test: {
