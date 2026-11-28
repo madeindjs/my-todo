@@ -1,0 +1,92 @@
+[
+  {
+    "name": "plain text",
+    "input": "Buy milk",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Buy milk", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Buy milk"
+  },
+  {
+    "name": "priority, creation date, project, context, due and start",
+    "input": "(A) 2026-11-28 Buy milk +Groceries @shop due:2026-12-01 t:2026-11-30",
+    "parsed": { "done": false, "priority": "A", "completed_at": null, "created_at": "2026-11-28", "title": "Buy milk", "projects": ["Groceries"], "contexts": ["shop"], "due_date": "2026-12-01", "start_date": "2026-11-30", "extra": {} },
+    "canonical": "(A) 2026-11-28 Buy milk +Groceries @shop due:2026-12-01 t:2026-11-30"
+  },
+  {
+    "name": "tags in the middle are pulled out of the title",
+    "input": "Call +Family mom @phone tonight",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Call mom tonight", "projects": ["Family"], "contexts": ["phone"], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Call mom tonight +Family @phone"
+  },
+  {
+    "name": "private context",
+    "input": "Birthday gift for Bob @private +Gifts",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Birthday gift for Bob", "projects": ["Gifts"], "contexts": ["private"], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Birthday gift for Bob +Gifts @private"
+  },
+  {
+    "name": "completed with completion and creation dates",
+    "input": "x 2026-11-29 2026-11-28 Pay rent +Home",
+    "parsed": { "done": true, "priority": null, "completed_at": "2026-11-29", "created_at": "2026-11-28", "title": "Pay rent", "projects": ["Home"], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "x 2026-11-29 2026-11-28 Pay rent +Home"
+  },
+  {
+    "name": "completed with only a completion date",
+    "input": "x 2026-11-29 Pay rent",
+    "parsed": { "done": true, "priority": null, "completed_at": "2026-11-29", "created_at": null, "title": "Pay rent", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "x 2026-11-29 Pay rent"
+  },
+  {
+    "name": "completed task keeps its priority as pri:",
+    "input": "x 2026-11-29 Fix bike pri:B",
+    "parsed": { "done": true, "priority": "B", "completed_at": "2026-11-29", "created_at": null, "title": "Fix bike", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "x 2026-11-29 Fix bike pri:B"
+  },
+  {
+    "name": "unknown key:value pairs are kept in extra, sorted",
+    "input": "Water plants rec:1w id:42",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Water plants", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": { "id": "42", "rec": "1w" } },
+    "canonical": "Water plants id:42 rec:1w"
+  },
+  {
+    "name": "URLs and times are not key:value pairs",
+    "input": "Read https://example.com/a at 10:30",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Read https://example.com/a at 10:30", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Read https://example.com/a at 10:30"
+  },
+  {
+    "name": "invalid due date stays in the title",
+    "input": "Plan trip due:soon",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Plan trip due:soon", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Plan trip due:soon"
+  },
+  {
+    "name": "lowercase or misplaced priority is plain text",
+    "input": "Fix (a) leak (B)",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Fix (a) leak (B)", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Fix (a) leak (B)"
+  },
+  {
+    "name": "duplicate tags are merged case-insensitively, lone sigils are text",
+    "input": "Clean +Home kitchen +home @ + @Home",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "Clean kitchen @ +", "projects": ["Home"], "contexts": ["Home"], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "Clean kitchen @ + +Home @Home"
+  },
+  {
+    "name": "extra whitespace is normalised",
+    "input": "  (C)   Take   out trash   ",
+    "parsed": { "done": false, "priority": "C", "completed_at": null, "created_at": null, "title": "Take out trash", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "(C) Take out trash"
+  },
+  {
+    "name": "a lone x without a space is text, not completion",
+    "input": "xmas lights +Home",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "xmas lights", "projects": ["Home"], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "xmas lights +Home"
+  },
+  {
+    "name": "impossible calendar date is not a creation date",
+    "input": "2026-02-30 Something",
+    "parsed": { "done": false, "priority": null, "completed_at": null, "created_at": null, "title": "2026-02-30 Something", "projects": [], "contexts": [], "due_date": null, "start_date": null, "extra": {} },
+    "canonical": "2026-02-30 Something"
+  }
+]
