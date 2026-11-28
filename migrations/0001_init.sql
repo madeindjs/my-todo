@@ -48,9 +48,10 @@ CREATE INDEX tasks_visibility ON tasks(owner_id, is_private);
 CREATE INDEX tasks_due ON tasks(due_date);
 
 CREATE TABLE task_tags (
-    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    kind    TEXT NOT NULL CHECK (kind IN ('project', 'context')),
-    name    TEXT NOT NULL COLLATE NOCASE,
+    task_id  TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    kind     TEXT NOT NULL CHECK (kind IN ('project', 'context')),
+    name     TEXT NOT NULL COLLATE NOCASE,
+    position INTEGER NOT NULL,                    -- keeps the order written by the user
     PRIMARY KEY (task_id, kind, name)
 );
 CREATE INDEX task_tags_lookup ON task_tags(kind, name);

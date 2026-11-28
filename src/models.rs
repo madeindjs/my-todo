@@ -44,3 +44,26 @@ pub struct ApiToken {
     pub last_used_at: Option<String>,
     pub created_at: String,
 }
+
+/// A task as exposed by the REST API, sync and MCP.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Task {
+    pub id: String,
+    pub owner_id: String,
+    pub title: String,
+    pub priority: Option<String>,
+    pub done: bool,
+    pub completed_at: Option<String>,
+    pub created_at: String,
+    pub start_date: Option<String>,
+    pub due_date: Option<String>,
+    pub projects: Vec<String>,
+    pub contexts: Vec<String>,
+    pub extra: std::collections::BTreeMap<String, String>,
+    pub is_private: bool,
+    pub updated_at: String,
+    pub rev: i64,
+    pub deleted_at: Option<String>,
+    /// Canonical todo.txt line (derived).
+    pub text: String,
+}
