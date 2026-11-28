@@ -5,6 +5,7 @@ pub mod clock;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod mcp;
 pub mod models;
 pub mod service;
 pub mod static_files;
@@ -33,6 +34,7 @@ impl AppState {
 /// Builds the full HTTP application.
 pub fn app(state: AppState) -> Router {
     api::router()
-        .with_state(state)
+        .with_state(state.clone())
+        .merge(mcp::router(state))
         .merge(static_files::router::<static_files::WebDist>())
 }

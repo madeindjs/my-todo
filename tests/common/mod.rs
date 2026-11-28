@@ -35,8 +35,12 @@ pub struct TestApp {
 }
 
 pub async fn test_app() -> TestApp {
+    test_app_with(my_todo::config::Config::default()).await
+}
+
+pub async fn test_app_with(config: my_todo::config::Config) -> TestApp {
     let db = test_db().await;
-    let state = my_todo::AppState::new(db.pool.clone(), my_todo::config::Config::default());
+    let state = my_todo::AppState::new(db.pool.clone(), config);
     let router = my_todo::app(state);
     TestApp { db, router }
 }
@@ -116,16 +120,19 @@ impl TestApp {
             Auth::Cookie(c) => req = req.header(header::COOKIE, c),
             Auth::Bearer(t) => req = req.header(header::AUTHORIZATION, format!("Bearer {t}")),
         }
-        for (k, v) in extra_headers {
-            req = req.header(*k, *v);
-        }
-        let req = match body {
+        let mut req = match body {
             Some(b) => req
                 .header(header::CONTENT_TYPE, "application/json")
                 .body(Body::from(b.to_string()))
                 .unwrap(),
             None => req.body(Body::empty()).unwrap(),
         };
+        for (k, v) in extra_headers {
+            req.headers_mut().insert(
+                header::HeaderName::from_bytes(k.as_bytes()).unwrap(),
+                header::HeaderValue::from_str(v).unwrap(),
+            );
+        }
         let res = self.router.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();

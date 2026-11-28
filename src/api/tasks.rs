@@ -115,7 +115,7 @@ async fn history(
     ))
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct TagCount {
     pub name: String,
     pub count: i64,

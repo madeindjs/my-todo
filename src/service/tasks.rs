@@ -97,7 +97,7 @@ impl TagKind {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, schemars::JsonSchema)]
 pub struct TaskEvent {
     pub id: String,
     pub task_id: String,

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// The channel a change came through. Derived server-side from the entry point
 /// and credential type, never from client input.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Via {
     Web,
@@ -46,7 +46,7 @@ pub struct ApiToken {
 }
 
 /// A task as exposed by the REST API, sync and MCP.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Task {
     pub id: String,
     pub owner_id: String,
