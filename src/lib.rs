@@ -1,4 +1,11 @@
+pub mod auth;
+pub mod cli;
+pub mod clock;
+pub mod config;
 pub mod db;
+pub mod error;
+pub mod models;
+pub mod service;
 pub mod static_files;
 pub mod todotxt;
 
