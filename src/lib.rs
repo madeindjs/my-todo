@@ -1,3 +1,4 @@
+pub mod db;
 pub mod static_files;
 
 use axum::{Router, routing::get};
