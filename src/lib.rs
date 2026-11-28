@@ -1,3 +1,4 @@
+pub mod api;
 pub mod auth;
 pub mod cli;
 pub mod clock;
@@ -9,11 +10,29 @@ pub mod service;
 pub mod static_files;
 pub mod todotxt;
 
-use axum::{Router, routing::get};
+use std::sync::Arc;
+
+use axum::Router;
+use sqlx::SqlitePool;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: SqlitePool,
+    pub config: Arc<config::Config>,
+}
+
+impl AppState {
+    pub fn new(pool: SqlitePool, config: config::Config) -> Self {
+        AppState {
+            pool,
+            config: Arc::new(config),
+        }
+    }
+}
 
 /// Builds the full HTTP application.
-pub fn app() -> Router {
-    Router::new()
-        .route("/api/health", get(|| async { "ok" }))
+pub fn app(state: AppState) -> Router {
+    api::router()
+        .with_state(state)
         .merge(static_files::router::<static_files::WebDist>())
 }
