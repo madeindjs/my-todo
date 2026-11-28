@@ -1,0 +1,5 @@
+# Caddy terminates TLS (required for the PWA service worker and secure cookies).
+todo.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}

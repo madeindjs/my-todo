@@ -1,0 +1,30 @@
+# systemd unit for my-todo.
+#   sudo useradd --system --home /var/lib/my-todo --create-home my-todo
+#   sudo install -m 755 my-todo-x86_64-linux /usr/local/bin/my-todo
+#   sudo cp deploy/my-todo.service /etc/systemd/system/ && sudo systemctl enable --now my-todo
+#   sudo -u my-todo MY_TODO_DB=/var/lib/my-todo/my-todo.db my-todo user add alice
+[Unit]
+Description=my-todo family todo list
+After=network.target
+
+[Service]
+User=my-todo
+Group=my-todo
+Environment=MY_TODO_DB=/var/lib/my-todo/my-todo.db
+Environment=MY_TODO_LISTEN=127.0.0.1:8080
+Environment=MY_TODO_SECURE_COOKIES=true
+# The public host name(s), needed for the MCP endpoint behind the proxy.
+Environment=MY_TODO_PUBLIC_HOST=todo.example.com
+ExecStart=/usr/local/bin/my-todo serve
+Restart=on-failure
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/my-todo
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
