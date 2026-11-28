@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 dark:border-gray-700 dark:bg-gray-900;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50;
+  }
+  .chip {
+    @apply inline-flex items-center rounded px-1.5 py-0.5 text-xs;
+  }
+}
