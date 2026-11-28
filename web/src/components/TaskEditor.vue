@@ -86,7 +86,7 @@ async function remove() {
               Priority
               <select v-model="form.priority" class="input mt-1">
                 <option value="">None</option>
-                <option v-for="p in 'ABCDEF'" :key="p" :value="p">{{ p }}</option>
+                <option v-for="p in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'" :key="p" :value="p">{{ p }}</option>
               </select>
             </label>
             <label class="flex items-center gap-2 self-end pb-2 text-sm" :class="{ 'opacity-50': !isOwner }" :title="isOwner ? '' : 'Only the owner can change this'">

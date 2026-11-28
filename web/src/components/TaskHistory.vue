@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { ApiError, api } from '../api/client'
 import { db } from '../db'
 import { describeEvent, relativeTime } from '../tasks/describe'
@@ -11,8 +11,7 @@ const offline = ref(false)
 
 const viaLabel = { web: 'web', api: 'API', mcp: 'MCP' } as const
 
-onMounted(async () => {
-  events.value = (await db.history.get(props.taskId))?.events ?? []
+async function load() {
   try {
     events.value = await api.history(props.taskId)
     await db.history.put({ task_id: props.taskId, events: events.value })
@@ -20,7 +19,20 @@ onMounted(async () => {
     // 404: the task has not reached the server yet; anything else: offline.
     offline.value = !(e instanceof ApiError && e.status === 404)
   }
+}
+
+onMounted(async () => {
+  events.value = (await db.history.get(props.taskId))?.events ?? []
+  await load()
 })
+
+// Refresh once local changes reach the server.
+watch(
+  () => props.pending,
+  (pending, was) => {
+    if (was && !pending) void load()
+  },
+)
 </script>
 
 <template>

@@ -20,6 +20,7 @@ use sqlx::SqlitePool;
 pub struct AppState {
     pub pool: SqlitePool,
     pub config: Arc<config::Config>,
+    pub login_limiter: Arc<auth::limiter::LoginLimiter>,
 }
 
 impl AppState {
@@ -27,6 +28,7 @@ impl AppState {
         AppState {
             pool,
             config: Arc::new(config),
+            login_limiter: Arc::default(),
         }
     }
 }
@@ -37,4 +39,6 @@ pub fn app(state: AppState) -> Router {
         .with_state(state.clone())
         .merge(mcp::router(state))
         .merge(static_files::router::<static_files::WebDist>())
+        .layer(tower_http::compression::CompressionLayer::new())
+        .layer(tower_http::trace::TraceLayer::new_for_http())
 }

@@ -37,9 +37,15 @@ async fn login(
     jar: CookieJar,
     Json(body): Json<LoginBody>,
 ) -> AppResult<(CookieJar, Json<Value>)> {
-    let user = users::verify_login(&state.pool, body.username.trim(), &body.password)
-        .await?
-        .ok_or(AppError::Unauthorized)?;
+    let username = body.username.trim();
+    if state.login_limiter.is_locked(username) {
+        return Err(AppError::TooManyRequests);
+    }
+    let Some(user) = users::verify_login(&state.pool, username, &body.password).await? else {
+        state.login_limiter.record_failure(username);
+        return Err(AppError::Unauthorized);
+    };
+    state.login_limiter.reset(username);
     let secret = session::create(&state.pool, &user.id).await?;
     let cookie = Cookie::build((session::COOKIE_NAME, secret))
         .http_only(true)

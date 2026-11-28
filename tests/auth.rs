@@ -184,3 +184,34 @@ async fn cookie_requests_from_a_foreign_origin_are_rejected() {
         .await;
     assert_eq!(res.status, StatusCode::NO_CONTENT);
 }
+
+#[tokio::test]
+async fn repeated_login_failures_are_rate_limited() {
+    let app = common::test_app().await;
+    app.user("alice").await;
+    let wrong = json!({ "username": "alice", "password": "nope nope" });
+    for _ in 0..5 {
+        let res = app
+            .request(
+                Method::POST,
+                "/api/auth/login",
+                Auth::None,
+                Some(wrong.clone()),
+            )
+            .await;
+        assert_eq!(res.status, StatusCode::UNAUTHORIZED);
+    }
+    let right = json!({ "username": "ALICE", "password": "correct horse" });
+    let res = app
+        .request(Method::POST, "/api/auth/login", Auth::None, Some(right))
+        .await;
+    assert_eq!(
+        res.status,
+        StatusCode::TOO_MANY_REQUESTS,
+        "locked even with the right password"
+    );
+
+    // Other accounts are unaffected.
+    app.user("bob").await;
+    app.login("bob").await;
+}
