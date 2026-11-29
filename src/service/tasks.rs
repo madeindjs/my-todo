@@ -37,6 +37,8 @@ pub struct NewTask {
     pub id: Option<String>,
     pub text: Option<String>,
     pub title: Option<String>,
+    /// Markdown notes. Not affected by `text`.
+    pub description: Option<String>,
     pub priority: Option<String>,
     pub done: Option<bool>,
     pub start_date: Option<String>,
@@ -52,6 +54,8 @@ pub struct NewTask {
 pub struct TaskPatch {
     pub text: Option<String>,
     pub title: Option<String>,
+    /// Markdown notes ("" clears). Not affected by `text`.
+    pub description: Option<String>,
     #[serde(default, deserialize_with = "double_option")]
     pub priority: Option<Option<String>>,
     pub done: Option<bool>,
@@ -75,7 +79,7 @@ pub struct TaskFilter {
     pub due_after: Option<String>,
     /// Started on or before this date (no start date counts as started).
     pub available_on: Option<String>,
-    /// Case-insensitive substring of the title.
+    /// Case-insensitive substring of the title or description.
     pub query: Option<String>,
     #[serde(default)]
     pub include_deleted: bool,
@@ -116,7 +120,7 @@ pub struct TaskEvent {
 macro_rules! select_task {
     ($tail:literal) => {
         concat!(
-            "SELECT t.id, t.owner_id, t.title, t.priority, t.done, t.completed_at, t.created_at,
+            "SELECT t.id, t.owner_id, t.title, t.description, t.priority, t.done, t.completed_at, t.created_at,
                     t.start_date, t.due_date, t.extra, t.is_private, t.updated_at, t.rev, t.deleted_at,
                     (SELECT json_group_array(name) FROM (SELECT name FROM task_tags
                         WHERE task_id = t.id AND kind = 'project' ORDER BY position)) AS projects,
@@ -133,6 +137,7 @@ struct TaskRow {
     id: String,
     owner_id: String,
     title: String,
+    description: String,
     priority: Option<String>,
     done: bool,
     completed_at: Option<String>,
@@ -154,6 +159,7 @@ impl From<TaskRow> for Task {
             id: r.id,
             owner_id: r.owner_id,
             title: r.title,
+            description: r.description,
             priority: r.priority,
             done: r.done,
             completed_at: r.completed_at,
@@ -193,6 +199,7 @@ pub fn to_todotxt(t: &Task) -> String {
 pub(crate) fn state_of(t: &Task) -> TaskState {
     TaskState {
         title: t.title.clone(),
+        description: t.description.clone(),
         priority: t.priority.clone(),
         done: t.done,
         completed_at: t.completed_at.clone(),
@@ -239,7 +246,7 @@ pub async fn list(pool: &SqlitePool, user_id: &str, f: &TaskFilter) -> AppResult
            AND (?6 IS NULL OR (t.due_date IS NOT NULL AND t.due_date <= ?6))
            AND (?7 IS NULL OR (t.due_date IS NOT NULL AND t.due_date >= ?7))
            AND (?8 IS NULL OR t.start_date IS NULL OR t.start_date <= ?8)
-           AND (?9 IS NULL OR t.title LIKE '%' || ?9 || '%')
+           AND (?9 IS NULL OR t.title LIKE '%' || ?9 || '%' OR t.description LIKE '%' || ?9 || '%')
          ORDER BY t.done, t.due_date IS NULL, t.due_date, t.priority IS NULL, t.priority, t.created_at
          LIMIT ?10"
     ))
@@ -342,10 +349,26 @@ fn normalize_tags(tags: &[String], what: &str) -> AppResult<Vec<String>> {
     Ok(out)
 }
 
+pub const MAX_DESCRIPTION_CHARS: usize = 20_000;
+
+/// Unix line endings, no trailing whitespace (so "" means "no description").
+fn normalize_description(s: &str) -> String {
+    s.replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .trim_end()
+        .to_string()
+}
+
 fn validate(state: &mut TaskState) -> AppResult<()> {
     state.title = state.title.split_whitespace().collect::<Vec<_>>().join(" ");
     if state.title.is_empty() {
         return Err(AppError::BadRequest("a task needs a title".into()));
+    }
+    state.description = normalize_description(&state.description);
+    if state.description.chars().count() > MAX_DESCRIPTION_CHARS {
+        return Err(AppError::BadRequest(format!(
+            "description is limited to {MAX_DESCRIPTION_CHARS} characters"
+        )));
     }
     if let Some(p) = &state.priority {
         let ok = p.len() == 1 && p.as_bytes()[0].is_ascii_uppercase();
@@ -414,6 +437,9 @@ fn apply_patch(state: &mut TaskState, patch: TaskPatch, at: &str) {
     }
     if let Some(v) = patch.title {
         state.title = v;
+    }
+    if let Some(v) = patch.description {
+        state.description = v;
     }
     if let Some(v) = patch.priority {
         state.priority = v;
@@ -487,11 +513,11 @@ pub(crate) async fn save(
     let rev = bump_rev(conn).await?;
     let extra = serde_json::to_string(&new.extra).map_err(anyhow::Error::from)?;
     sqlx::query(
-        "INSERT INTO tasks (id, owner_id, title, priority, done, completed_at, created_at, start_date,
+        "INSERT INTO tasks (id, owner_id, title, description, priority, done, completed_at, created_at, start_date,
                             due_date, extra, is_private, updated_at, rev, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
-            title = excluded.title, priority = excluded.priority, done = excluded.done,
+            title = excluded.title, description = excluded.description, priority = excluded.priority, done = excluded.done,
             completed_at = excluded.completed_at, start_date = excluded.start_date,
             due_date = excluded.due_date, extra = excluded.extra, is_private = excluded.is_private,
             updated_at = excluded.updated_at, rev = excluded.rev, deleted_at = excluded.deleted_at",
@@ -499,6 +525,7 @@ pub(crate) async fn save(
     .bind(meta.id)
     .bind(meta.owner_id)
     .bind(&new.title)
+    .bind(&new.description)
     .bind(&new.priority)
     .bind(new.done)
     .bind(&new.completed_at)
@@ -570,6 +597,7 @@ pub async fn create(pool: &SqlitePool, actor: &Actor, input: NewTask) -> AppResu
         TaskPatch {
             text: None,
             title: input.title,
+            description: input.description,
             priority: input.priority.map(Some),
             done: input.done,
             start_date: input.start_date.map(Some),

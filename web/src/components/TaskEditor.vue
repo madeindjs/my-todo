@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { db } from '../db'
+import { renderMarkdown } from '../lib/markdown'
 import { deleteTask, updateTask, type TaskChange } from '../tasks/local'
 import { scheduleSync } from '../sync'
 import type { Task } from '../types'
@@ -19,6 +20,10 @@ const form = reactive({
   contexts: props.task.contexts.filter((c) => c.toLowerCase() !== 'private').join(' '),
   private: props.task.is_private,
 })
+const description = ref(props.task.description ?? '')
+// Show existing notes rendered; start typing straight away otherwise.
+const preview = ref(description.value !== '')
+const rendered = computed(() => renderMarkdown(description.value))
 const asText = ref(false)
 const text = ref(props.task.text)
 const error = ref('')
@@ -29,8 +34,9 @@ async function save() {
   error.value = ''
   if (props.task.is_private && !form.private && !confirm('Share this task with everyone in the household?')) return
   const change: TaskChange = asText.value
-    ? { text: text.value }
+    ? { text: text.value, description: description.value }
     : {
+        description: description.value,
         title: form.title,
         priority: form.priority || null,
         due_date: form.due_date || null,
@@ -95,6 +101,29 @@ async function remove() {
             </label>
           </div>
         </template>
+
+        <section class="text-sm">
+          <div class="mb-1 flex items-center justify-between">
+            <span>Description <span class="text-xs text-gray-500">(Markdown)</span></span>
+            <div class="flex gap-1 text-xs" role="tablist">
+              <button type="button" role="tab" :aria-selected="!preview" class="rounded px-2 py-0.5" :class="!preview ? 'bg-gray-200 dark:bg-gray-700' : 'text-gray-500'" @click="preview = false">Write</button>
+              <button type="button" role="tab" :aria-selected="preview" class="rounded px-2 py-0.5" :class="preview ? 'bg-gray-200 dark:bg-gray-700' : 'text-gray-500'" @click="preview = true">Preview</button>
+            </div>
+          </div>
+          <template v-if="preview">
+            <!-- eslint-disable-next-line vue/no-v-html -- sanitised by renderMarkdown -->
+            <div v-if="description.trim()" class="markdown input min-h-16 cursor-text" @dblclick="preview = false" v-html="rendered" />
+            <button v-else type="button" class="input min-h-16 text-left text-gray-400" @click="preview = false">No description. Click to add one.</button>
+          </template>
+          <textarea
+            v-else
+            v-model="description"
+            rows="6"
+            class="input font-mono text-sm"
+            aria-label="Description"
+            placeholder="Details, links, checklists… e.g. - [ ] call **Bob**"
+          />
+        </section>
 
         <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
         <div class="flex justify-between gap-2">

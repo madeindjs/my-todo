@@ -10,6 +10,10 @@ export function describeEvent(e: TaskEvent): string {
       return 'Created'
     case 'renamed':
       return `Renamed “${show(c.title?.[0])}” → “${show(c.title?.[1])}”`
+    case 'description_changed':
+      if (!c.description?.[0]) return 'Added a description'
+      if (!c.description?.[1]) return 'Removed the description'
+      return 'Edited the description'
     case 'completed':
       return 'Completed'
     case 'reopened':

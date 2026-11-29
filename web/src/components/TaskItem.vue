@@ -34,6 +34,7 @@ const contexts = computed(() => props.task.contexts.filter((c) => c.toLowerCase(
       </span>
       <span class="mt-1 flex flex-wrap items-center gap-1">
         <Icon v-if="task.is_private" name="lock" class="text-gray-500" />
+        <span v-if="task.description" title="Has a description"><Icon name="note" class="text-gray-500" /></span>
         <span v-for="p in task.projects" :key="p" class="chip bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200">+{{ p }}</span>
         <span v-for="c in contexts" :key="c" class="chip bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200">@{{ c }}</span>
         <span v-if="task.due_date" class="chip" :class="dueClass">due {{ task.due_date }}</span>

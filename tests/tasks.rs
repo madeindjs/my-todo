@@ -504,3 +504,81 @@ async fn titles_of(pool: &sqlx::SqlitePool, user: String, f: TaskFilter) -> Vec<
     v.sort();
     v
 }
+
+#[tokio::test]
+async fn description_is_markdown_kept_outside_the_todotxt_line() {
+    let c = setup().await;
+    let t = tasks::create(
+        &c.db.pool,
+        &c.alice,
+        NewTask {
+            text: Some("Fix the sink +Home".into()),
+            description: Some("Parts:\r\n- washer\r\n- [link](https://example.com)\n\n  ".into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        t.description, "Parts:\n- washer\n- [link](https://example.com)",
+        "line endings normalised, trailing blank lines trimmed"
+    );
+    assert!(
+        !t.text.contains("washer"),
+        "not part of todo.txt: {}",
+        t.text
+    );
+
+    // Replacing the todo.txt line leaves the description alone.
+    let t = tasks::update(
+        &c.db.pool,
+        &c.alice,
+        &t.id,
+        TaskPatch {
+            text: Some("(B) Fix the kitchen sink +Home".into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(t.title, "Fix the kitchen sink");
+    assert!(t.description.starts_with("Parts:"));
+
+    // The text search also looks in descriptions.
+    let found = tasks::list(
+        &c.db.pool,
+        &c.bob.user_id,
+        &TaskFilter {
+            query: Some("WASHER".into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(found.len(), 1);
+
+    let t = tasks::update(
+        &c.db.pool,
+        &c.alice,
+        &t.id,
+        TaskPatch {
+            description: Some(String::new()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(t.description, "");
+
+    let res = tasks::update(
+        &c.db.pool,
+        &c.alice,
+        &t.id,
+        TaskPatch {
+            description: Some("x".repeat(tasks::MAX_DESCRIPTION_CHARS + 1)),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert!(matches!(res, Err(AppError::BadRequest(_))));
+}

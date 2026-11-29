@@ -85,6 +85,17 @@ describe('local mutations', () => {
     expect(u.created_at).toBe(t.created_at)
   })
 
+  it('keeps the Markdown description outside the todo.txt line and syncs it', async () => {
+    const t = await createTask(db, me, 'Fix sink', { description: '- washer\r\n- **tap**\n\n' })
+    expect(t.description).toBe('- washer\n- **tap**')
+    expect(t.text).not.toContain('washer')
+    const u = await updateTask(db, t.id, { text: 'Fix the sink +Home' })
+    expect(u.description).toBe('- washer\n- **tap**')
+    const [entry] = await db.outbox.toArray()
+    expect(entry.op.type === 'upsert' && entry.op.task.description).toBe('- washer\n- **tap**')
+    await expect(updateTask(db, t.id, { description: 'x'.repeat(20_001) })).rejects.toThrow(/limited/)
+  })
+
   it('deletes locally and queues a delete op replacing pending upserts', async () => {
     const t = await createTask(db, me, 'Buy milk')
     await deleteTask(db, t.id)
@@ -108,7 +119,7 @@ describe('sync engine', () => {
 
   it('pulls changes since the cursor, applies removals and loops while more', async () => {
     const remote = (id: string, rev: number): Task => ({
-      id, owner_id: 'U2', title: id, priority: null, done: false, completed_at: null,
+      id, owner_id: 'U2', title: id, description: '', priority: null, done: false, completed_at: null,
       created_at: '2026-11-01T00:00:00.000Z', start_date: null, due_date: null, projects: [], contexts: [],
       extra: {}, is_private: false, updated_at: '2026-11-01T00:00:00.000Z', rev, deleted_at: null, text: id,
     })

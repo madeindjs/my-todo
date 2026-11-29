@@ -311,3 +311,35 @@ async fn invalid_ops_are_rejected_individually() {
     .await;
     assert_eq!(results[0]["reason"], "invalid");
 }
+
+#[tokio::test]
+async fn description_syncs_and_older_clients_do_not_erase_it() {
+    let (app, alice, _) = setup().await;
+    let mut body = task_body("Plan trip", &[]);
+    body["description"] = json!("**Train** at 9");
+    let results = push(
+        &app,
+        Auth::Cookie(&alice),
+        vec![upsert("op1", body, "2026-11-20T10:00:00.000Z")],
+    )
+    .await;
+    assert_eq!(results[0]["task"]["description"], "**Train** at 9");
+
+    // A client that does not know about descriptions omits the field.
+    let results = push(
+        &app,
+        Auth::Cookie(&alice),
+        vec![upsert(
+            "op2",
+            task_body("Plan the trip", &[]),
+            "2026-11-20T11:00:00.000Z",
+        )],
+    )
+    .await;
+    assert_eq!(results[0]["status"], "applied");
+    assert_eq!(results[0]["task"]["title"], "Plan the trip");
+    assert_eq!(results[0]["task"]["description"], "**Train** at 9");
+
+    let page = pull(&app, Auth::Cookie(&alice), 0).await;
+    assert_eq!(page["tasks"][0]["description"], "**Train** at 9");
+}

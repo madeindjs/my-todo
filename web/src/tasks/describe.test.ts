@@ -14,6 +14,9 @@ describe('describeEvent', () => {
     expect(describeEvent(ev('tags_changed', { projects: [[], ['Home']] }))).toBe('Projects — → Home')
     expect(describeEvent(ev('privacy_changed', { is_private: [false, true] }))).toBe('Made private')
     expect(describeEvent(ev('completed'))).toBe('Completed')
+    expect(describeEvent(ev('description_changed', { description: ['', 'notes'] }))).toBe('Added a description')
+    expect(describeEvent(ev('description_changed', { description: ['a', 'b'] }))).toBe('Edited the description')
+    expect(describeEvent(ev('description_changed', { description: ['a', ''] }))).toBe('Removed the description')
   })
   it('formats relative times', () => {
     const now = Date.parse('2026-11-28T12:00:00.000Z')

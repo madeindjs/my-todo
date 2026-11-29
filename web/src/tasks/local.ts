@@ -10,6 +10,8 @@ export interface TaskChange {
   /** Replace the task with this todo.txt line (other fields apply on top). */
   text?: string
   title?: string
+  /** Markdown notes; not affected by `text`. */
+  description?: string
   priority?: string | null
   done?: boolean
   start_date?: string | null
@@ -17,6 +19,13 @@ export interface TaskChange {
   projects?: string[]
   contexts?: string[]
   extra?: Record<string, string>
+}
+
+export const MAX_DESCRIPTION_CHARS = 20_000
+
+/** Unix line endings, no trailing whitespace (same as the server). */
+export function normalizeDescription(s: string): string {
+  return s.replace(/\r\n?/g, '\n').trimEnd()
 }
 
 let lastSeq = 0
@@ -78,6 +87,7 @@ export function applyChange(task: Task, change: TaskChange, now = nowIso()): Tas
     setDoneState(t, p.done, now)
   }
   if (change.title !== undefined) t.title = change.title
+  if (change.description !== undefined) t.description = change.description
   if (change.priority !== undefined) t.priority = change.priority || null
   if (change.start_date !== undefined) t.start_date = change.start_date || null
   if (change.due_date !== undefined) t.due_date = change.due_date || null
@@ -88,6 +98,10 @@ export function applyChange(task: Task, change: TaskChange, now = nowIso()): Tas
 
   t.title = t.title.split(/\s+/).filter(Boolean).join(' ')
   if (!t.title) throw new Error('A task needs a title')
+  t.description = normalizeDescription(t.description ?? '')
+  if ([...t.description].length > MAX_DESCRIPTION_CHARS) {
+    throw new Error(`The description is limited to ${MAX_DESCRIPTION_CHARS} characters`)
+  }
   if (t.priority !== null && !/^[A-Z]$/.test(t.priority)) throw new Error('Priority must be a letter A-Z')
   for (const d of [t.due_date, t.start_date]) {
     if (d !== null && !isDate(d)) throw new Error(`Invalid date: ${d}`)
@@ -104,6 +118,7 @@ export function toSyncTask(t: Task): SyncTask {
   return {
     id: t.id,
     title: t.title,
+    description: t.description,
     priority: t.priority,
     done: t.done,
     completed_at: t.completed_at,
@@ -134,6 +149,7 @@ export async function createTask(db: TodoDb, me: User, text: string, extra: Task
     id: ulid(),
     owner_id: me.id,
     title: '',
+    description: '',
     priority: null,
     done: false,
     completed_at: null,

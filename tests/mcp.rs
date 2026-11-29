@@ -137,10 +137,11 @@ async fn agent_acts_as_the_token_owner_and_history_says_mcp() {
         &app,
         &alice,
         "update_task",
-        json!({ "id": id, "title": "Buy oat milk", "due_date": "" }),
+        json!({ "id": id, "title": "Buy oat milk", "due_date": "", "description": "- 2 litres" }),
     )
     .await;
     assert_eq!(updated["title"], "Buy oat milk");
+    assert_eq!(updated["description"], "- 2 litres");
     assert_eq!(updated["due_date"], Value::Null, "empty string clears");
 
     let done = call(&app, &bob, "complete_task", json!({ "id": id })).await;
@@ -163,6 +164,7 @@ async fn agent_acts_as_the_token_owner_and_history_says_mcp() {
         [
             ("created".into(), "mcp".into(), "alice".into()),
             ("renamed".into(), "mcp".into(), "alice".into()),
+            ("description_changed".into(), "mcp".into(), "alice".into()),
             ("dates_changed".into(), "mcp".into(), "alice".into()),
             ("completed".into(), "mcp".into(), "bob".into()),
         ]

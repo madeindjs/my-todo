@@ -6,6 +6,7 @@ A small todo list for a family and their AI agents.
 - **todo.txt syntax**: `(A) Buy milk +Groceries @shop due:2026-12-01 t:2026-11-30`
   - `+project`, `@context`, `(A)`–`(Z)` priority
   - `due:YYYY-MM-DD` due date, `t:YYYY-MM-DD` start date (the task stays out of *Today* until then)
+- **Description**: a task can carry longer notes in **Markdown** (links, lists, `- [ ]` checklists, tables). They are kept outside the todo.txt line, so editing the line never touches them, and the text search looks in both.
 - **Private or shared**: every task is shared with the household, unless it has the **`@private`** context. Private tasks are only visible to their owner, and only the owner can make a task private or shared again.
 - **Installable, offline-first web app**: changes are saved on the device and synced when the connection comes back. On conflict, the most recent edit of a task wins.
 - **History**: every change records who made it, when, and through which channel: `web` (the app), `api` (REST with a token) or `mcp` (an agent).
@@ -74,8 +75,8 @@ Authenticate with the session cookie (web app) or `Authorization: Bearer <token>
 | | |
 |---|---|
 | `GET /api/tasks?project=&context=&done=&due_before=&due_after=&available_on=&query=` | List visible tasks |
-| `POST /api/tasks` `{"text": "Buy milk +Groceries"}` (or structured fields) | Create |
-| `GET / PATCH / DELETE /api/tasks/{id}` | Read, update (`text` or fields; `null` clears), delete (soft) |
+| `POST /api/tasks` `{"text": "Buy milk +Groceries", "description": "Oat, **not** soy"}` (or structured fields) | Create |
+| `GET / PATCH / DELETE /api/tasks/{id}` | Read, update (`text` or fields; `null` clears, `"description": ""` clears the notes), delete (soft) |
 | `POST /api/tasks/{id}/complete` `{"done": true}` · `POST /api/tasks/{id}/restore` | Complete or reopen, restore |
 | `GET /api/tasks/{id}/history` | Change history |
 | `GET /api/projects` · `GET /api/contexts` | Tags with counts |

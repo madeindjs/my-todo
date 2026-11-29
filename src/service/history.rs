@@ -8,6 +8,7 @@ use crate::todotxt::PRIVATE_CONTEXT;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TaskState {
     pub title: String,
+    pub description: String,
     pub priority: Option<String>,
     pub done: bool,
     pub completed_at: Option<String>,
@@ -60,6 +61,12 @@ pub fn diff(old: Option<&TaskState>, new: &TaskState, created_text: &str) -> Vec
         out.push(Change {
             kind: "renamed",
             changes: json!({ "title": pair(&old.title, &new.title) }),
+        });
+    }
+    if old.description != new.description {
+        out.push(Change {
+            kind: "description_changed",
+            changes: json!({ "description": pair(&old.description, &new.description) }),
         });
     }
     if old.done != new.done {

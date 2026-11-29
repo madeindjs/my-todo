@@ -12,6 +12,8 @@ export interface Task {
   id: string
   owner_id: string
   title: string
+  /** Free-form Markdown notes (not part of the todo.txt line). */
+  description: string
   priority: string | null
   done: boolean
   completed_at: string | null
@@ -53,6 +55,7 @@ export interface ApiToken {
 export interface SyncTask {
   id: string
   title: string
+  description: string
   priority: string | null
   done: boolean
   completed_at: string | null
