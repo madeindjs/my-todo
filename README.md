@@ -12,6 +12,12 @@ A small todo list for a family and their AI agents.
 - **History**: every change records who made it, when, and through which channel: `web` (the app), `api` (REST with a token) or `mcp` (an agent).
 - **Agents act as you**: create a personal token in *Settings → Connect an agent* and give it to your MCP client.
 
+<img width="901" height="725" alt="image" src="https://github.com/user-attachments/assets/1a34763c-6f69-4a54-88af-ec27ed97840d" />
+
+<img width="904" height="977" alt="image" src="https://github.com/user-attachments/assets/0260ec70-8198-43c7-9487-ef03e2cae62d" />
+
+
+
 ## Quick start
 
 ```sh
