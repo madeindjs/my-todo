@@ -39,6 +39,7 @@ Tasks use todo.txt syntax: `(A) 2026-11-28 Buy milk +Groceries @shop due:2026-12
 - `(A)`..`(Z)` priority, `+Project`, `@context`
 - `due:YYYY-MM-DD` due date, `t:YYYY-MM-DD` start date (hidden from 'available' lists until then)
 - the `@private` context makes a task visible to its owner only; every other task is shared with the household.
+A task can also have a `description`: free-form Markdown notes kept outside the todo.txt line.
 Everything you change is recorded in the task history as done by the user via MCP.";
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -55,7 +56,7 @@ pub struct ListTasksParams {
     pub due_after: Option<String>,
     /// Only tasks already started on this date (YYYY-MM-DD): start date unset or <= it.
     pub available_on: Option<String>,
-    /// Case-insensitive text search in titles.
+    /// Case-insensitive text search in titles and descriptions.
     pub query: Option<String>,
     /// Maximum number of tasks (default 200).
     pub limit: Option<i64>,
@@ -72,6 +73,8 @@ pub struct AddTaskParams {
     /// The task as a todo.txt line, e.g. `Call plumber +Home @phone due:2026-12-01`.
     /// Add `@private` to hide it from the rest of the household.
     pub text: String,
+    /// Optional longer notes, in Markdown (links, lists, checklists...).
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -81,6 +84,8 @@ pub struct UpdateTaskParams {
     /// Replace the whole task with this todo.txt line (other fields then apply on top).
     pub text: Option<String>,
     pub title: Option<String>,
+    /// Markdown notes; replaces the whole description. "" clears it.
+    pub description: Option<String>,
     /// A-Z, or "" to clear.
     pub priority: Option<String>,
     pub done: Option<bool>,
@@ -215,6 +220,7 @@ impl TodoMcp {
         let user = current(&parts)?;
         let input = NewTask {
             text: Some(p.text),
+            description: p.description,
             ..Default::default()
         };
         Ok(Json(
@@ -236,6 +242,7 @@ impl TodoMcp {
         let patch = TaskPatch {
             text: p.text,
             title: p.title,
+            description: p.description,
             priority: clearable(p.priority),
             done: p.done,
             start_date: clearable(p.start_date),

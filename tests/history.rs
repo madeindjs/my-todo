@@ -260,3 +260,46 @@ async fn history_of_a_private_task_is_hidden_from_others() {
         1
     );
 }
+
+#[tokio::test]
+async fn description_edits_are_recorded() {
+    let db = common::test_db().await;
+    let (alice, _) = users(&db).await;
+    let web = Actor {
+        user_id: alice,
+        via: Via::Web,
+    };
+    let t = tasks::create(
+        &db.pool,
+        &web,
+        NewTask {
+            text: Some("Plan trip".into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
+    for description in ["- book train", "- book train", "- book train\n- hotel"] {
+        tasks::update(
+            &db.pool,
+            &web,
+            &t.id,
+            TaskPatch {
+                description: Some(description.into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    }
+    let events = tasks::history(&db.pool, &web.user_id, &t.id).await.unwrap();
+    assert_eq!(
+        kinds(&events),
+        ["created", "description_changed", "description_changed"],
+        "a no-op edit records nothing"
+    );
+    assert_eq!(
+        events[2].changes,
+        json!({ "description": ["- book train", "- book train\n- hotel"] })
+    );
+}

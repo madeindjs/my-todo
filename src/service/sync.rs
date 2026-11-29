@@ -26,6 +26,9 @@ const MAX_PULL: i64 = 500;
 pub struct SyncTask {
     pub id: String,
     pub title: String,
+    /// Absent (clients predating descriptions) keeps the stored description.
+    #[serde(default)]
+    pub description: Option<String>,
     #[serde(default)]
     pub priority: Option<String>,
     #[serde(default)]
@@ -192,6 +195,11 @@ async fn apply(pool: &SqlitePool, actor: &Actor, op: Op) -> AppResult<OpResult> 
             };
             TaskState {
                 title: task.title.clone(),
+                description: task
+                    .description
+                    .clone()
+                    .or_else(|| old.as_ref().map(|o| o.description.clone()))
+                    .unwrap_or_default(),
                 priority: task.priority.clone(),
                 done: task.done,
                 completed_at,

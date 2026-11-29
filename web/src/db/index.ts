@@ -33,6 +33,15 @@ export class TodoDb extends Dexie {
       history: 'task_id',
       meta: 'key',
     })
+    // v2: tasks gained a Markdown `description`.
+    this.version(2).upgrade((tx) =>
+      tx
+        .table('tasks')
+        .toCollection()
+        .modify((t: Partial<Task>) => {
+          t.description ??= ''
+        }),
+    )
   }
 
   async getCursor(): Promise<number> {

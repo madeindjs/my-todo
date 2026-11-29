@@ -6,7 +6,7 @@ let n = 0
 function task(over: Partial<Task>): Task {
   n++
   return {
-    id: `T${n}`, owner_id: 'U1', title: `t${n}`, priority: null, done: false, completed_at: null,
+    id: `T${n}`, owner_id: 'U1', title: `t${n}`, description: '', priority: null, done: false, completed_at: null,
     created_at: `2026-11-0${n % 9 + 1}T00:00:00.000Z`, start_date: null, due_date: null, projects: [], contexts: [],
     extra: {}, is_private: false, updated_at: '2026-11-01T00:00:00.000Z', rev: 1, deleted_at: null, text: '', ...over,
   }

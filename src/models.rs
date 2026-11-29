@@ -51,6 +51,8 @@ pub struct Task {
     pub id: String,
     pub owner_id: String,
     pub title: String,
+    /// Free-form Markdown notes (not part of the todo.txt line).
+    pub description: String,
     pub priority: Option<String>,
     pub done: bool,
     pub completed_at: Option<String>,
